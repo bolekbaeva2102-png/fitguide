@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FitGuide — персональные рекомендации</title>
+<style>
+:root{--green:#3f8d4e;--green2:#eaf6ed;--ink:#20252b;--muted:#687078;--line:#e4e9e5;--bg:#f7faf8}
+*{box-sizing:border-box} body{margin:0;font-family:Inter,Arial,sans-serif;color:var(--ink);background:var(--bg)}
+header{height:64px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 7%;position:sticky;top:0;z-index:5}
+.logo{font-size:25px;font-weight:800;color:#28312b}.logo span{color:var(--green)}
+nav a{margin:0 14px;color:#30363a;text-decoration:none;font-size:14px}.btn{border:1px solid var(--green);background:#fff;color:var(--green);border-radius:8px;padding:10px 20px;font-weight:700;cursor:pointer}.btn.primary{background:var(--green);color:#fff}
+.hero{background:linear-gradient(90deg,#f9fcfa 0%,#fff 55%,#eef7f0 100%);padding:58px 7% 48px;display:grid;grid-template-columns:1.05fr .95fr;align-items:center;gap:35px}
+.hero h1{font-size:48px;line-height:1.05;margin:0 0 20px}.hero h1 span{color:var(--green)}.hero p{font-size:17px;line-height:1.6;color:var(--muted);max-width:620px}
+.badges{display:flex;gap:18px;margin-top:28px}.badge{display:flex;gap:9px;align-items:flex-start;font-size:13px}.badge b{display:block;font-size:14px;margin-bottom:3px}.icon{width:36px;height:36px;border-radius:12px;background:var(--green2);display:grid;place-items:center;color:var(--green);font-weight:800}
+.hero-art{min-height:260px;border-radius:24px;background:linear-gradient(135deg,#edf7ef,#fff);display:grid;place-items:center;overflow:hidden;border:1px solid #e5eee7}.hero-art img{width:100%;height:100%;object-fit:cover;object-position:70% 28%;mix-blend-mode:multiply}
+.container{max-width:1220px;margin:24px auto;padding:0 18px}.grid{display:grid;grid-template-columns:460px 1fr;gap:18px}.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:24px;box-shadow:0 4px 18px #20302008}
+h2{font-size:19px;margin:0 0 18px}h3{font-size:16px;margin:20px 0 12px;color:#28733a}.section{padding-bottom:18px;border-bottom:1px solid var(--line);margin-bottom:18px}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}.field label{font-size:12px;color:#5d666d;display:block;margin-bottom:6px}.field input,.field select{width:100%;padding:11px 12px;border:1px solid #d7dfd9;border-radius:8px;font-size:14px;background:#fff}
+.full{grid-column:1/-1}.choice-row{display:flex;gap:8px;flex-wrap:wrap}.choice{border:1px solid #d7dfd9;border-radius:8px;padding:9px 10px;font-size:13px;cursor:pointer}.choice.active{border-color:#66a875;background:#f0f8f2;color:#2e753d;font-weight:700}
+.submit{width:100%;padding:13px;border:0;border-radius:8px;background:var(--green);color:#fff;font-size:15px;font-weight:800;cursor:pointer}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.metric{border:1px solid var(--line);border-radius:12px;padding:15px;background:#fcfefd}.metric small{color:#687078}.metric strong{display:block;font-size:23px;color:#397f47;margin:7px 0}.metric em{font-style:normal;font-size:12px;color:#737c82}
+.tabs{display:flex;gap:30px;border-bottom:1px solid var(--line);margin:22px 0}.tab{padding:11px 2px;font-size:13px;cursor:pointer}.tab.active{color:#28733a;font-weight:800;border-bottom:2px solid #3f8d4e}
+.result-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}.progress{height:9px;border-radius:99px;background:#e9efeb;overflow:hidden}.progress i{display:block;height:100%;width:65%;background:var(--green)}
+.reco li{margin:10px 0;color:#465057}.meal-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}.meal{border:1px solid var(--line);border-radius:10px;padding:12px;font-size:12px}.meal b{display:block;margin-bottom:5px}.workouts{display:grid;grid-template-columns:repeat(4,1fr);gap:9px}.work{padding:12px;border:1px solid var(--line);border-radius:10px;font-size:12px}.notice{background:#fff8e9;border:1px solid #f0dfb1;border-radius:10px;padding:12px;font-size:12px;color:#66552d;margin-top:16px}
+.hidden{display:none}.error{color:#b23b3b;font-size:12px;margin:8px 0}
+footer{padding:35px 7%;color:#778087;font-size:12px;text-align:center}
+@media(max-width:900px){nav{display:none}.hero{grid-template-columns:1fr}.grid{grid-template-columns:1fr}.metrics{grid-template-columns:1fr 1fr}.result-grid{grid-template-columns:1fr}.workouts{grid-template-columns:1fr 1fr}.hero h1{font-size:38px}}
+@media(max-width:560px){.fields{grid-template-columns:1fr}.metrics,.meal-grid,.workouts{grid-template-columns:1fr}.hero{padding:38px 5%}.badges{flex-direction:column}}
+
+.meal-picker{display:grid;grid-template-columns:1fr 1fr;gap:12px}.meal-group{border:1px solid var(--line);border-radius:12px;padding:12px}.meal-group h4{margin:0 0 9px;font-size:13px}.meal-options{display:grid;gap:7px}.meal-option{border:1px solid #d7dfd9;background:#fff;border-radius:8px;padding:9px;text-align:left;font-size:12px;cursor:pointer}.meal-option.active{border-color:#66a875;background:#f0f8f2}.meal-option span{display:block;color:#6d767c;margin-top:3px}.basket{margin-top:12px;padding:13px;border-radius:10px;background:#f0f8f2;display:flex;justify-content:space-between;gap:12px}.basket span{display:block;font-size:12px;color:#687078;margin-top:4px}.bmi-panel{border:1px solid var(--line);border-radius:12px;padding:14px;background:#fcfefd}.bmi-panel strong{font-size:18px;color:#347b43}.bmi-panel p{font-size:12px;color:#687078;margin:6px 0 14px}.bmi-scale{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}.bmi-scale span{font-size:11px;text-align:center;padding:8px 4px;background:#f1f4f2;border-radius:7px}.bmi-scale small{color:#687078}.tests{border:1px solid #e7dfc5;background:#fffaf0;border-radius:12px;padding:14px;font-size:12px;color:#62562f}.tests ul{padding-left:18px}.tests li{margin:8px 0}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">♡ <span>Fit</span>Guide</div>
+  <nav><a href="#home">Главная</a><a href="#about">О сервисе</a><a href="#how">Как это работает</a></nav>
+  <button class="btn primary" onclick="document.querySelector('#form').scrollIntoView({behavior:'smooth'})">Начать</button>
+</header>
+
+<section class="hero" id="home">
+  <div>
+    <h1>Персональные рекомендации<br>для вашего <span>здорового тела</span></h1>
+    <p>Укажите возраст, рост, вес, цель, уровень активности и особенности образа жизни — сервис рассчитает ориентиры и сформирует безопасный стартовый план.</p>
+    <div class="badges">
+      <div class="badge"><div class="icon">◉</div><div><b>Индивидуальный подход</b>Рекомендации на основе ваших данных</div></div>
+      <div class="badge"><div class="icon">↗</div><div><b>Научный подход</b>Базовые расчёты и понятные ориентиры</div></div>
+      <div class="badge"><div class="icon">✓</div><div><b>Безопасность</b>Без экстремальных ограничений</div></div>
+    </div>
+  </div>
+  <div class="hero-art"><img src="hero-reference.png" alt="Иллюстрация фитнес-сервиса"></div>
+</section>
+
+<main class="container">
+<div class="grid">
+<section class="card" id="form">
+  <h2>1. Ваши данные</h2>
+  <div class="section">
+    <div class="fields">
+      <div class="field"><label>Возраст, лет</label><input id="age" type="number" min="18" max="100" value="28"></div>
+      <div class="field"><label>Пол</label><select id="sex"><option value="f">Женский</option><option value="m">Мужской</option></select></div>
+      <div class="field"><label>Рост, см</label><input id="height" type="number" min="120" max="230" value="165"></div>
+      <div class="field"><label>Вес, кг</label><input id="weight" type="number" min="35" max="250" step=".1" value="72"></div>
+      <div class="field full"><label>Желаемый вес, кг</label><input id="target" type="number" min="35" max="250" step=".1" value="58"></div>
+    </div>
+  </div>
+  <h3>2. Выберите ваши цели</h3>
+  <div class="section">
+    <p style="font-size:12px;color:#687078;margin-top:0">Выберите одну или несколько целей. Ничего не выбирается автоматически.</p>
+    <div class="choice-row multi" id="goals">
+      <div class="choice" data-v="lose">Снизить вес</div>
+      <div class="choice" data-v="body">Улучшить состав тела</div>
+      <div class="choice" data-v="fitness">Стать выносливее</div>
+      <div class="choice" data-v="strength">Стать сильнее</div>
+      <div class="choice" data-v="energy">Больше энергии</div>
+      <div class="choice" data-v="sleep">Улучшить сон</div>
+      <div class="choice" data-v="stress">Снизить стресс</div>
+      <div class="choice" data-v="food">Наладить питание</div>
+    </div>
+  </div>
+  <h3>3. Что важно учесть?</h3>
+  <div class="section">
+    <div class="choice-row multi" id="issues">
+      <div class="choice" data-v="appetite">Сложно контролировать аппетит</div>
+      <div class="choice" data-v="sedentary">Сидячая работа</div>
+      <div class="choice" data-v="schedule">Нестабильный график</div>
+      <div class="choice" data-v="food">Ограничения в питании</div>
+    </div>
+  </div>
+  <h3>4. Уровень физической активности</h3>
+  <div class="section">
+    <div class="choice-row" id="activity">
+      <div class="choice" data-v="low">Низкий</div>
+      <div class="choice active" data-v="mid">Средний</div>
+      <div class="choice" data-v="high">Высокий</div>
+    </div>
+  </div>
+  <h3>5. Дополнительная информация</h3>
+  <div class="section">
+    <div class="fields">
+      <div class="field"><label>Питание в день</label><select id="meals"><option>2–3 раза</option><option selected>3–4 раза</option><option>5+ раз</option></select></div>
+      <div class="field"><label>Воды в день</label><select id="water"><option>&lt;1 л</option><option selected>1–1,5 л</option><option>1,5–2 л</option><option>2+ л</option></select></div>
+      <div class="field full"><label>Есть ограничения или аллергии?</label><input id="diet" placeholder="Например: лактоза, орехи, вегетарианство"></div>
+    </div>
+  </div>
+  <div id="error" class="error"></div>
+  <button class="submit" onclick="calculate()">Получить рекомендации</button>
+  <div class="notice">Сервис предназначен для взрослых и даёт общие образовательные рекомендации, а не медицинский диагноз. При беременности, хронических заболеваниях, приёме лекарств или истории расстройств пищевого поведения план следует согласовать с врачом.</div>
+</section>
+
+<section class="card" id="results">
+  <h2>Ваши персональные рекомендации</h2>
+  <div class="metrics">
+    <div class="metric"><small>Ваш ИМТ</small><strong id="bmi">26.4</strong><em id="bmiText">Избыточный вес</em></div>
+    <div class="metric"><small>Ориентир дефицита</small><strong id="deficit">300–500</strong><em>ккал/день</em></div>
+    <div class="metric"><small>Темп снижения</small><strong id="rate">0,25–0,75</strong><em>кг/неделю</em></div>
+    <div class="metric"><small>Цель</small><strong id="goal">58 кг</strong><em>постепенно</em></div>
+  </div>
+  <div class="tabs"><div class="tab active">Питание</div><div class="tab">Тренировки</div><div class="tab">Образ жизни</div></div>
+  <div class="result-grid">
+    <div>
+      <h3>Энергия и баланс</h3>
+      <p><b>Ориентир калорий:</b> <span id="calories">1500–1800</span> ккал/день</p>
+      <div class="progress"><i id="bar"></i></div>
+      <p style="font-size:12px;color:#737c82">Начинайте с умеренного дефицита и корректируйте его по динамике веса, голоду и самочувствию.</p>
+    </div>
+    <div>
+      <h3>Рекомендации по питанию</h3>
+      <ul class="reco" id="reco">
+        <li>Собирайте тарелку из белка, овощей/фруктов и источника сложных углеводов.</li>
+        <li>Добавляйте источник белка в каждый основной приём пищи.</li>
+        <li>Сокращайте жидкие калории и продукты, которые трудно контролировать по порциям.</li>
+        <li>Не исключайте целые группы продуктов без медицинской необходимости.</li>
+      </ul>
+    </div>
+  </div>
+  <h3>Соберите свою структуру дня</h3>
+  <p style="font-size:12px;color:#687078">Выбирайте варианты сами. Сервис не навязывает один завтрак или один набор продуктов.</p>
+  <div class="meal-picker">
+    <div class="meal-group"><h4>Завтраки</h4><div class="meal-options">
+      <button class="meal-option active" data-meal="breakfast">Овсянка + йогурт + ягоды <span>≈350 ккал</span></button>
+      <button class="meal-option" data-meal="breakfast">2 яйца + цельнозерновой тост + овощи <span>≈330 ккал</span></button>
+      <button class="meal-option" data-meal="breakfast">Творог + фрукт + орехи <span>≈380 ккал</span></button>
+      <button class="meal-option" data-meal="breakfast">Омлет + овощи + хлеб <span>≈360 ккал</span></button>
+    </div></div>
+    <div class="meal-group"><h4>Обеды</h4><div class="meal-options">
+      <button class="meal-option active" data-meal="lunch">Курица + гречка + салат <span>≈500 ккал</span></button>
+      <button class="meal-option" data-meal="lunch">Рыба + картофель + овощи <span>≈480 ккал</span></button>
+      <button class="meal-option" data-meal="lunch">Чечевица + рис + овощи <span>≈470 ккал</span></button>
+    </div></div>
+    <div class="meal-group"><h4>Перекусы</h4><div class="meal-options">
+      <button class="meal-option active" data-meal="snack">Йогурт + фрукт <span>≈180 ккал</span></button>
+      <button class="meal-option" data-meal="snack">Яблоко + 15 г орехов <span>≈170 ккал</span></button>
+      <button class="meal-option" data-meal="snack">Творог + ягоды <span>≈190 ккал</span></button>
+    </div></div>
+    <div class="meal-group"><h4>Ужины</h4><div class="meal-options">
+      <button class="meal-option active" data-meal="dinner">Рыба + овощи + крупа <span>≈450 ккал</span></button>
+      <button class="meal-option" data-meal="dinner">Курица + овощи + картофель <span>≈430 ккал</span></button>
+      <button class="meal-option" data-meal="dinner">Омлет + салат + тост <span>≈400 ккал</span></button>
+    </div></div>
+  </div>
+  <div class="basket">
+    <div><b>Моя корзина на день</b><span id="basketText">Выбрано: овсянка, курица с гречкой, йогурт, рыба с овощами</span></div>
+    <strong id="basketCalories">≈1480 ккал</strong>
+  </div>
+  <button class="btn" style="margin-top:10px" onclick="alert('В полноценной версии здесь можно добавить выбранные продукты в недельную корзину и сформировать список покупок.')">Собрать список покупок</button>
+  <h3>Что означает ваш ИМТ</h3>
+  <div class="bmi-panel">
+    <div><strong id="bmiStatus">—</strong><p id="bmiDescription">Введите данные, чтобы увидеть интерпретацию.</p></div>
+    <div class="bmi-scale"><span>&lt;18,5<br><small>ниже нормы</small></span><span>18,5–24,9<br><small>норма</small></span><span>25–29,9<br><small>выше нормы</small></span><span>30+<br><small>ожирение</small></span></div>
+  </div>
+
+  <h3>Какие анализы можно обсудить со специалистом</h3>
+  <div class="tests">
+    <p><b>Важно:</b> сам дефицит калорий не означает, что всем нужны анализы. Ниже — ориентировочный список для обсуждения с врачом, особенно если есть выраженная усталость, резкие изменения веса, нарушения цикла, жажда, частое мочеиспускание или другие симптомы.</p>
+    <ul id="testsList">
+      <li>Общий анализ крови — по показаниям.</li>
+      <li>Глюкоза натощак и/или HbA1c — оценка углеводного обмена по факторам риска.</li>
+      <li>Липидный профиль — по возрасту и факторам сердечно-сосудистого риска.</li>
+      <li>АЛТ/АСТ — по показаниям, в том числе при факторах риска заболеваний печени.</li>
+      <li>ТТГ — не как обязательный «анализ на похудение», а при симптомах или рисках заболеваний щитовидной железы.</li>
+    </ul>
+  </div>
+
+  <h3>Физическая нагрузка</h3>
+  <div class="workouts">
+    <div class="work">🚶 <b>Ходьба</b><br>30–45 мин, 4–6 дней/нед.</div>
+    <div class="work">🏋️ <b>Силовые</b><br>2–3 тренировки/нед.</div>
+    <div class="work">❤️ <b>Кардио</b><br>20–40 мин по самочувствию</div>
+    <div class="work">🧘 <b>Мобильность</b><br>5–10 мин после занятий</div>
+  </div>
+  <div class="notice"><b>Важно:</b> если во время нагрузки появляются боль в груди, обморок, выраженная одышка или другие необычные симптомы — прекратите тренировку и обратитесь за медицинской помощью.</div>
+</section>
+</div>
+</main>
+<footer>FitGuide • демонстрационная версия • Расчёты являются ориентировочными и не заменяют консультацию специалиста.</footer>
+
+<script>
+document.querySelectorAll('.choice-row').forEach(row=>{
+  row.addEventListener('click',e=>{
+    const el=e.target.closest('.choice'); if(!el)return;
+    if(row.classList.contains('multi')){
+      el.classList.toggle('active');
+    }else{
+      row.querySelectorAll('.choice').forEach(x=>x.classList.remove('active'));
+      el.classList.add('active');
+    }
+  });
+});
+function getSelected(id){
+  return [...document.querySelectorAll('#'+id+' .choice.active')].map(x=>x.dataset.v);
+}
+function updateBasket(){
+  const selected={};
+  document.querySelectorAll('.meal-option.active').forEach(x=>selected[x.dataset.meal]=x.textContent.trim());
+  const names=Object.values(selected).map(x=>x.replace(/≈.*$/,'').trim());
+  const calories=[...document.querySelectorAll('.meal-option.active')].reduce((s,x)=>{
+    const m=x.textContent.match(/≈\s*(\d+)\s*ккал/); return s+(m?+m[1]:0)
+  },0);
+  document.getElementById('basketText').textContent='Выбрано: '+names.join(', ');
+  document.getElementById('basketCalories').textContent='≈'+calories+' ккал';
+}
+document.querySelectorAll('.meal-option').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    const type=btn.dataset.meal;
+    document.querySelectorAll('.meal-option[data-meal="'+type+'"]').forEach(x=>x.classList.remove('active'));
+    btn.classList.add('active'); updateBasket();
+  });
+});
+
+function calculate(){
+  const age=+document.getElementById('age').value;
+  const h=+document.getElementById('height').value;
+  const w=+document.getElementById('weight').value;
+  const target=+document.getElementById('target').value;
+  const sex=document.getElementById('sex').value;
+  const act=document.querySelector('#activity .active')?.dataset.v;
+  const goals=getSelected('goals');
+  const issues=getSelected('issues');
+  const err=document.getElementById('error');
+
+  if(age<18||!h||!w||!target){err.textContent='Заполните данные корректно. Эта версия предназначена для пользователей 18+.';return}
+  if(target>=w && goals.includes('lose')){err.textContent='Если выбрана цель «Снизить вес», желаемый вес должен быть ниже текущего.';return}
+  if(!goals.length){err.textContent='Выберите хотя бы одну цель, чтобы сервис сформировал рекомендации.';return}
+  err.textContent='';
+
+  const bmi=w/((h/100)**2);
+  let bmiText, desc;
+  if(bmi<18.5){bmiText='Ниже нормы';desc='ИМТ ниже общепринятого диапазона 18,5–24,9. Для снижения веса дефицит калорий вам обычно не нужен; обсудите питание со специалистом, если есть непреднамеренное снижение веса.'}
+  else if(bmi<25){bmiText='Норма';desc='ИМТ находится в общепринятом диапазоне 18,5–24,9. Если цель — здоровье или форма, акцент можно сделать на силе, активности, сне и качестве питания.'}
+  else if(bmi<30){bmiText='Выше нормы';desc='ИМТ находится в диапазоне 25–29,9. Это не диагноз: ИМТ не учитывает мышечную массу и распределение жира. При цели снижения веса подойдёт постепенный дефицит.'}
+  else {bmiText='Ожирение по ИМТ';desc='ИМТ 30 и выше относится к категории ожирения по стандартным порогам. Это не диагноз конкретного человека; полезно обсудить план снижения веса и факторы риска с врачом.'}
+
+  document.getElementById('bmi').textContent=bmi.toFixed(1);
+  document.getElementById('bmiText').textContent=bmiText;
+  document.getElementById('bmiStatus').textContent='Категория: '+bmiText;
+  document.getElementById('bmiDescription').textContent=desc;
+  document.getElementById('goal').textContent=target.toFixed(1)+' кг';
+
+  let base=10*w+6.25*h-5*age+(sex==='m'?5:-161);
+  const mult={low:1.2,mid:1.45,high:1.65}[act||'mid'];
+  const tdee=Math.round(base*mult);
+  const wantsLoss=goals.includes('lose') || goals.includes('body');
+  const deficit=wantsLoss ? Math.min(500,Math.max(250,Math.round(tdee*0.12/50)*50)) : 0;
+  const low=Math.max(sex==='f'?1200:1500,tdee-deficit-50);
+  const high=Math.max(low+100,tdee-deficit+50);
+
+  document.getElementById('deficit').textContent=deficit?deficit+'':'0';
+  document.getElementById('calories').textContent=deficit?low+'–'+high:tdee+'–'+(tdee+150);
+  const weekly=deficit?Math.min(0.75,Math.max(0.25,deficit*7/7700)):0;
+  document.getElementById('rate').textContent=weekly?weekly.toFixed(2).replace('.',',')+'–'+Math.min(.75,weekly+.2).toFixed(2).replace('.',','):'—';
+  document.getElementById('bar').style.width=deficit?Math.min(95,Math.max(30,100-deficit/8))+'%':'100%';
+
+  let tips=[
+    'Собирайте тарелку из источника белка, овощей/фруктов и источника углеводов.',
+    'Подбирайте размер порций под голод, активность и динамику веса.',
+    'Не исключайте целые группы продуктов без медицинской необходимости.'
+  ];
+  if(goals.includes('lose')) tips.unshift('При снижении веса используйте умеренный дефицит, а не максимально жёсткое ограничение.');
+  if(goals.includes('strength')) tips.push('Добавьте 2–3 силовые тренировки в неделю с постепенным увеличением нагрузки.');
+  if(goals.includes('fitness')) tips.push('Увеличивайте аэробную активность постепенно: ходьба, велосипед, плавание или другое приятное кардио.');
+  if(goals.includes('energy')) tips.push('При низкой энергии не сокращайте питание резко; проверьте сон, восстановление и регулярность приёмов пищи.');
+  if(goals.includes('sleep')) tips.push('Старайтесь поддерживать стабильный график сна и ориентироваться примерно на 7–9 часов для взрослого.');
+  if(goals.includes('stress')) tips.push('Добавьте короткие прогулки, паузы и другие способы восстановления, которые не связаны только с едой.');
+  if(goals.includes('food')) tips.push('Планируйте продукты заранее и выбирайте простые блюда, которые легко повторять в обычном графике.');
+  if(issues.includes('sedentary')) tips.push('При сидячей работе делайте короткие перерывы на движение в течение дня.');
+  document.getElementById('reco').innerHTML=tips.map(x=>'<li>'+x+'</li>').join('');
+
+  const tests=[
+    'Общий анализ крови — по симптомам и показаниям.',
+    'Глюкоза натощак и/или HbA1c — особенно при факторах риска нарушения углеводного обмена.',
+    'Липидный профиль — по возрасту и сердечно-сосудистым факторам риска.',
+    'АЛТ/АСТ — по показаниям, в том числе при факторах риска заболеваний печени.',
+    'ТТГ — при симптомах или факторах риска заболеваний щитовидной железы; не является обязательным анализом для каждого человека, который худеет.'
+  ];
+  if(deficit>=500) tests.unshift('При большом планируемом дефиците не увеличивайте ограничения самостоятельно; обсудите рацион и необходимость обследования со специалистом.');
+  if(bmi>=30) tests.push('При ИМТ ≥30 полезно обсудить с врачом давление, метаболические риски и индивидуальный план лечения/снижения веса.');
+  document.getElementById('testsList').innerHTML=tests.map(x=>'<li>'+x+'</li>').join('');
+
+  document.getElementById('results').scrollIntoView({behavior:'smooth',block:'start'});
+}
+calculate(); updateBasket();
+</script>
+</body>
+</html>
