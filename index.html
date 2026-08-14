@@ -29,6 +29,17 @@ footer{padding:35px 7%;color:#778087;font-size:12px;text-align:center}
 @media(max-width:560px){.fields{grid-template-columns:1fr}.metrics,.meal-grid,.workouts{grid-template-columns:1fr}.hero{padding:38px 5%}.badges{flex-direction:column}}
 
 .meal-picker{display:grid;grid-template-columns:1fr 1fr;gap:12px}.meal-group{border:1px solid var(--line);border-radius:12px;padding:12px}.meal-group h4{margin:0 0 9px;font-size:13px}.meal-options{display:grid;gap:7px}.meal-option{border:1px solid #d7dfd9;background:#fff;border-radius:8px;padding:9px;text-align:left;font-size:12px;cursor:pointer}.meal-option.active{border-color:#66a875;background:#f0f8f2}.meal-option span{display:block;color:#6d767c;margin-top:3px}.basket{margin-top:12px;padding:13px;border-radius:10px;background:#f0f8f2;display:flex;justify-content:space-between;gap:12px}.basket span{display:block;font-size:12px;color:#687078;margin-top:4px}.bmi-panel{border:1px solid var(--line);border-radius:12px;padding:14px;background:#fcfefd}.bmi-panel strong{font-size:18px;color:#347b43}.bmi-panel p{font-size:12px;color:#687078;margin:6px 0 14px}.bmi-scale{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}.bmi-scale span{font-size:11px;text-align:center;padding:8px 4px;background:#f1f4f2;border-radius:7px}.bmi-scale small{color:#687078}.tests{border:1px solid #e7dfc5;background:#fffaf0;border-radius:12px;padding:14px;font-size:12px;color:#62562f}.tests ul{padding-left:18px}.tests li{margin:8px 0}
+
+.shopping-modal{position:fixed;inset:0;background:rgba(20,30,24,.48);display:grid;place-items:center;padding:20px;z-index:1000}
+.shopping-modal.hidden{display:none}
+.shopping-dialog{position:relative;width:min(620px,100%);max-height:85vh;overflow:auto;background:#fff;border-radius:18px;padding:24px;box-shadow:0 20px 60px rgba(0,0,0,.2)}
+.shopping-close{position:absolute;right:15px;top:10px;border:0;background:transparent;font-size:30px;cursor:pointer;color:#667}
+.shopping-note{font-size:13px;color:#687078}
+.shopping-list{display:grid;gap:9px;margin:16px 0}
+.shopping-item{display:flex;justify-content:space-between;gap:15px;padding:10px 12px;border:1px solid var(--line);border-radius:9px}
+.shopping-item b{font-size:13px}.shopping-item span{font-size:12px;color:#687078}
+.shopping-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:18px}
+@media(max-width:560px){.shopping-actions .btn{width:100%}}
 </style>
 </head>
 <body>
@@ -163,7 +174,19 @@ footer{padding:35px 7%;color:#778087;font-size:12px;text-align:center}
     <div><b>Моя корзина на день</b><span id="basketText">Выбрано: овсянка, курица с гречкой, йогурт, рыба с овощами</span></div>
     <strong id="basketCalories">≈1480 ккал</strong>
   </div>
-  <button class="btn" style="margin-top:10px" onclick="alert('В полноценной версии здесь можно добавить выбранные продукты в недельную корзину и сформировать список покупок.')">Собрать список покупок</button>
+  <button class="btn" style="margin-top:10px" id="shoppingBtn" type="button">Собрать список покупок</button>
+<div id="shoppingModal" class="shopping-modal hidden" aria-hidden="true">
+  <div class="shopping-dialog">
+    <button class="shopping-close" id="shoppingClose" type="button" aria-label="Закрыть">×</button>
+    <h3 style="margin-top:0">Мой список покупок</h3>
+    <p class="shopping-note">Список формируется из выбранных блюд.</p>
+    <div id="shoppingList"></div>
+    <div class="shopping-actions">
+      <button class="btn primary" id="printShopping" type="button">Печать / сохранить PDF</button>
+      <button class="btn" id="copyShopping" type="button">Скопировать список</button>
+    </div>
+  </div>
+</div>
   <h3>Что означает ваш ИМТ</h3>
   <div class="bmi-panel">
     <div><strong id="bmiStatus">—</strong><p id="bmiDescription">Введите данные, чтобы увидеть интерпретацию.</p></div>
@@ -300,6 +323,88 @@ function calculate(){
   document.getElementById('results').scrollIntoView({behavior:'smooth',block:'start'});
 }
 calculate(); updateBasket();
+
+const shoppingBtn = document.getElementById('shoppingBtn');
+const shoppingModal = document.getElementById('shoppingModal');
+const shoppingClose = document.getElementById('shoppingClose');
+const shoppingList = document.getElementById('shoppingList');
+
+const productMap = {
+  breakfast: {
+    'Овсянка + йогурт + ягоды': [['Овсяные хлопья','60 г'],['Натуральный йогурт','150 г'],['Ягоды/фрукты','100 г']],
+    '2 яйца + цельнозерновой тост + овощи': [['Яйца','2 шт.'],['Цельнозерновой хлеб','1–2 ломтика'],['Овощи','150 г']],
+    'Творог + фрукт + орехи': [['Творог','180 г'],['Фрукт','1 шт.'],['Орехи','15 г']],
+    'Омлет + овощи + хлеб': [['Яйца','2 шт.'],['Овощи','150 г'],['Цельнозерновой хлеб','1 ломтик']]
+  },
+  lunch: {
+    'Курица + гречка + салат': [['Куриное филе','150 г'],['Гречка','60 г сухой крупы'],['Овощи для салата','200 г']],
+    'Рыба + картофель + овощи': [['Рыба','160 г'],['Картофель','200 г'],['Овощи','200 г']],
+    'Чечевица + рис + овощи': [['Чечевица','70 г сухой'],['Рис','50 г сухой'],['Овощи','200 г']]
+  },
+  snack: {
+    'Йогурт + фрукт': [['Натуральный йогурт','150 г'],['Фрукт','1 шт.']],
+    'Яблоко + 15 г орехов': [['Яблоко','1 шт.'],['Орехи','15 г']],
+    'Творог + ягоды': [['Творог','150 г'],['Ягоды','100 г']]
+  },
+  dinner: {
+    'Рыба + овощи + крупа': [['Рыба','150 г'],['Овощи','250 г'],['Крупа','50 г сухой']],
+    'Курица + овощи + картофель': [['Куриное филе','150 г'],['Овощи','250 г'],['Картофель','180 г']],
+    'Омлет + салат + тост': [['Яйца','2 шт.'],['Овощи для салата','200 г'],['Цельнозерновой хлеб','1 ломтик']]
+  }
+};
+
+function selectedMealName(type){
+  const btn = document.querySelector('.meal-option[data-meal="'+type+'"].active');
+  return btn ? btn.textContent.replace(/≈\s*\d+\s*ккал/g,'').trim() : null;
+}
+function buildShoppingList(){
+  const totals = new Map();
+  ['breakfast','lunch','snack','dinner'].forEach(type=>{
+    const name = selectedMealName(type);
+    if(!name || !productMap[type][name]) return;
+    productMap[type][name].forEach(([product, amount])=>{
+      const key = product.toLowerCase();
+      if(totals.has(key)) totals.get(key).amounts.push(amount);
+      else totals.set(key,{product,amounts:[amount]});
+    });
+  });
+  if(!totals.size){
+    shoppingList.innerHTML='<p>Сначала выберите блюда.</p>';
+    return;
+  }
+  shoppingList.innerHTML='<div class="shopping-list">'+[...totals.values()].map(item=>
+    '<div class="shopping-item"><b>□ '+item.product+'</b><span>'+item.amounts.join(' + ')+'</span></div>'
+  ).join('')+'</div><p class="shopping-note">Количество рассчитано на один день.</p>';
+}
+function openShopping(){
+  buildShoppingList();
+  shoppingModal.classList.remove('hidden');
+  shoppingModal.setAttribute('aria-hidden','false');
+  document.body.style.overflow='hidden';
+}
+function closeShopping(){
+  shoppingModal.classList.add('hidden');
+  shoppingModal.setAttribute('aria-hidden','true');
+  document.body.style.overflow='';
+}
+shoppingBtn.addEventListener('click',openShopping);
+shoppingClose.addEventListener('click',closeShopping);
+shoppingModal.addEventListener('click',e=>{if(e.target===shoppingModal)closeShopping();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!shoppingModal.classList.contains('hidden'))closeShopping();});
+
+document.getElementById('printShopping').addEventListener('click',()=>{
+  const content=shoppingList.innerHTML;
+  const win=window.open('','_blank');
+  if(!win){alert('Разрешите всплывающие окна для сайта.');return;}
+  win.document.write('<!doctype html><html lang="ru"><head><meta charset="utf-8"><title>Список покупок FitGuide</title><style>body{font-family:Arial,sans-serif;padding:30px;color:#20252b}.shopping-item{display:flex;justify-content:space-between;padding:10px;border-bottom:1px solid #ddd}.shopping-note{color:#666;font-size:12px}</style></head><body><h1>Мой список покупок — FitGuide</h1>'+content+'</body></html>');
+  win.document.close(); win.focus(); setTimeout(()=>win.print(),300);
+});
+document.getElementById('copyShopping').addEventListener('click',async()=>{
+  const text=[...document.querySelectorAll('#shoppingList .shopping-item')].map(x=>x.innerText.replace('□ ','')).join('\n');
+  try{await navigator.clipboard.writeText('Мой список покупок FitGuide\n'+text);alert('Список покупок скопирован.');}
+  catch(e){alert('Не удалось автоматически скопировать список. Выделите список и скопируйте вручную.');}
+});
+
 </script>
 </body>
 </html>
